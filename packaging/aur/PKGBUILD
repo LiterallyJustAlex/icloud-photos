@@ -1,0 +1,91 @@
+# Maintainer: Your Name <you@example.com>
+#
+# Before publishing to AUR:
+#   1. Replace YOUR_GITHUB_USER in url= with your GitHub username.
+#   2. Push tag v0.1.0 to GitHub.
+#   3. Run: updpkgsums && makepkg --printsrcinfo > .SRCINFO
+
+pkgname=icloud-photos-browser
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native GTK4 + libadwaita on-demand iCloud Photos browser"
+arch=('any')
+url="https://github.com/YOUR_GITHUB_USER/icloud-photos-browser"
+license=('MIT')
+depends=(
+    'gtk4'
+    'hicolor-icon-theme'
+    'libadwaita'
+    'libheif'
+    'python'
+    'python-certifi'
+    'python-cryptography'
+    'python-fido2'
+    'python-gobject'
+    'python-keyring'
+    'python-pillow'
+    'python-pillow-heif'
+    'python-protobuf'
+    'python-pydantic'
+    'python-requests'
+    'python-secretstorage'
+    'python-tzlocal'
+)
+makedepends=(
+    'python-build'
+    'python-setuptools'
+    'python-wheel'
+)
+optdepends=(
+    'ffmpeg: convert/remux non-Apple videos on drag-in upload'
+    'wl-clipboard: Wayland clipboard fallback'
+    'xclip: X11 clipboard fallback'
+    'kwallet: Freedesktop Secret Service keyring (KDE / Hyprland)'
+    'gnome-keyring: Freedesktop Secret Service keyring (GNOME / Hyprland)'
+)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    python -m build --wheel --no-isolation
+
+    # Reuse all Arch system packages; install only pyicloud (not in official repos)
+    # and this package's wheel into a private relocatable venv.
+    python -m venv --system-site-packages "$srcdir/venv"
+    "$srcdir/venv/bin/pip" install --no-cache-dir --upgrade-strategy only-if-needed "pyicloud>=2026.12.0"
+    "$srcdir/venv/bin/pip" install --no-cache-dir --no-deps dist/*.whl
+}
+
+check() {
+    cd "$srcdir/$pkgname-$pkgver"
+    "$srcdir/venv/bin/python" -m unittest discover -s tests -v
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+
+    local _venv_dest="/usr/lib/$pkgname/venv"
+    install -dm755 "$pkgdir/usr/lib/$pkgname"
+    cp -a "$srcdir/venv" "$pkgdir$_venv_dest"
+
+    # Rewrite build-time $srcdir paths so the installed venv has no $srcdir leaks.
+    find "$pkgdir$_venv_dest/bin" -maxdepth 1 -type f -exec \
+        sed -i "s|$srcdir/venv|$_venv_dest|g" {} +
+    rm -rf "$pkgdir$_venv_dest/lib/python"*/site-packages/pip* \
+           "$pkgdir$_venv_dest/bin/pip"*
+
+    install -dm755 "$pkgdir/usr/bin"
+    cat > "$pkgdir/usr/bin/icloud-photos" <<'EOF'
+#!/bin/sh
+exec /usr/lib/icloud-photos-browser/venv/bin/python -m icloud_photos "$@"
+EOF
+    chmod 755 "$pkgdir/usr/bin/icloud-photos"
+
+    install -Dm644 icloud-photos.desktop \
+        "$pkgdir/usr/share/applications/io.github.icloud_photos_browser.desktop"
+    install -Dm644 icloud-photos.png \
+        "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.icloud_photos_browser.png"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

@@ -1,0 +1,4 @@
+pyicloud>=2026.12.0
+pillow-heif>=1.0.0
+keyring>=25.0.0
+secretstorage>=3.3.0

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=iCloud Photos
+Comment=On-demand iCloud Photos browser
+Exec=icloud-photos
+Icon=io.github.icloud_photos_browser
+Terminal=false
+Categories=Graphics;Photography;Viewer;
+Keywords=icloud;photos;apple;images;albums;
+StartupWMClass=io.github.icloud_photos_browser

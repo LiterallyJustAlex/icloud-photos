@@ -1,0 +1,35 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Arch makepkg build outputs
+packaging/aur/pkg/
+packaging/aur/src/
+*.pkg.tar.*
+*.tar.gz
+*.tar.zst
+
+# Never commit local credentials, sessions, configs, or logs
+*.session
+*.cookiejar
+*.log
+config.json
+.env
+.env.*
+
+# Editor / OS junk
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
